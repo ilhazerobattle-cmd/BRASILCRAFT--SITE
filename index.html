@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRASILCRAFT — Jogue, recarregue e pegue addons</title>
+<meta name="description" content="Site oficial do Brasilcraft: jogue no navegador, baixe o APK, recarregue moedas de ouro via Pix e compre addons.">
+<meta name="theme-color" content="#062b16">
+<meta property="og:title" content="BRASILCRAFT — O Minecraft Brasileiro">
+<meta property="og:description" content="Jogue, recarregue moedas de ouro via Pix e pegue addons oficiais.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟩</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca-topo" href="#inicio"><span class="marca-cubo" aria-hidden="true"></span>BRASIL<span>CRAFT</span></a>
+  <nav class="topo-links">
+    <a href="#recarga">⚡ Recarga</a>
+    <a href="#addons">🧩 Addons</a>
+    <a href="#novidades">⭐ Novidades</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="inicio">
+    <div class="hero-veu" aria-hidden="true"></div>
+    <p class="hero-selo"><span class="selo-cubo" aria-hidden="true"></span>O MINECRAFT BRASILEIRO<span class="selo-coroa" aria-hidden="true">👑</span></p>
+    <h1 class="logo">BRASIL<span>CRAFT</span></h1>
+    <div class="placa-madeira"><p class="hero-texto">Explore biomas do Brasil, construa sua casa, jogue <strong>Bed Wars</strong> e <strong>One Block</strong> com amigos — direto no celular ou no navegador!</p></div>
+    <div class="hero-botoes">
+      <a class="btn btn-jogar" href="https://brasilcraft-beta.onrender.com/" target="_blank" rel="noopener">▶ JOGAR AGORA</a>
+      <a class="btn btn-apk desativado" id="btnApk" aria-disabled="true">⬇ BAIXAR APK — EM BREVE</a>
+    </div>
+    <div class="hero-sociais">
+      <a class="social social-youtube" href="https://www.youtube.com/@IIBERTOX" target="_blank" rel="noopener"><span class="yt-play" aria-hidden="true">▶</span> YouTube @IIBERTOX</a>
+      <a class="social escondido" id="linkInstagram" target="_blank" rel="noopener">📸 Instagram</a>
+      <a class="social escondido" id="linkDiscord" target="_blank" rel="noopener">💬 Discord</a>
+    </div>
+  </section>
+
+  <section class="secao secao-recarga" id="recarga">
+    <div class="placa-recarga">
+      <div class="placa-recarga-topo">
+        <span class="moeda-coroa" aria-hidden="true">👑</span>
+        <h2>Recarga Pix</h2>
+        <span class="logo-pix" aria-hidden="true"><span class="pix-diamante"></span>pix</span>
+      </div>
+      <p class="secao-texto">Moedas de ouro pro teu nick no jogo. Escolhe o pacote, paga no <strong>Pix</strong> e guarda o código do pedido.</p>
+    </div>
+    <p class="aviso escondido" id="recargaEmBreve">⚡ Recarga em breve: o dono ainda vai cadastrar a chave Pix aqui no site.</p>
+    <ul class="cards-destaque" aria-label="Destaques do Brasilcraft">
+      <li><span class="card-icone" aria-hidden="true">🧱</span>JOGUE<br>COM AMIGOS</li>
+      <li><span class="card-icone" aria-hidden="true">🏆</span>DIVERSOS<br>MINIGAMES</li>
+      <li><span class="card-icone" aria-hidden="true">🌎</span>EXPLORE<br>O BRASIL</li>
+      <li><span class="card-icone" aria-hidden="true">👑</span>SEJA O<br>MELHOR!</li>
+    </ul>
+    <div class="grade" id="gradePacotes"></div>
+    <p class="nota">Pagamento manual: o dono confere o Pix e entrega as moedas no jogo. Sem banco automático — por isso guarda teu código de pedido.</p>
+  </section>
+
+  <section class="secao secao-addons" id="addons">
+    <h2>🧩 Loja de Addons</h2>
+    <p class="secao-texto">Addons oficiais do Brasilcraft, liberados pelo dono depois da confirmação do Pix.</p>
+    <div class="grade" id="gradeAddons"></div>
+  </section>
+
+  <section class="secao" id="consultar">
+    <h2>🔎 Consultar pedido</h2>
+    <p class="secao-texto">Já pagou? Bota o código do pedido pra ver o status.</p>
+    <form class="consulta" id="formConsulta">
+      <input id="codigoConsulta" type="text" placeholder="Ex.: BC-ABCD2345EF" autocomplete="off" maxlength="30" required>
+      <button class="btn btn-verde" type="submit">Consultar</button>
+    </form>
+    <p class="resultado escondido" id="resultadoConsulta" role="status"></p>
+  </section>
+
+  <section class="secao" id="novidades">
+    <h2>📣 Novidades</h2>
+    <div id="listaNovidades"><p class="secao-texto">Carregando…</p></div>
+  </section>
+
+  <section class="secao dono" id="dono">
+    <h2>👑 Painel do dono</h2>
+    <div id="loginDono">
+      <p class="secao-texto">Área restrita do IIBERTOX: pedidos, chave Pix, addons, links e novidades.</p>
+      <form class="login" id="formLogin">
+        <input id="loginUsuario" type="text" placeholder="Usuário" autocomplete="username" required>
+        <input id="loginSenha" type="password" placeholder="Senha" autocomplete="current-password" required>
+        <button class="btn btn-verde" type="submit">Entrar como dono</button>
+      </form>
+      <p class="erro escondido" id="erroLogin" role="alert"></p>
+    </div>
+
+    <div id="painelDono" class="escondido">
+      <div class="painel-topo">
+        <strong>Logado como dono 👑</strong>
+        <button class="btn btn-sair" id="btnSair" type="button">Sair</button>
+      </div>
+
+      <h3>📦 Pedidos</h3>
+      <div id="listaPedidos"><p class="secao-texto">Carregando pedidos…</p></div>
+
+      <h3>⚙️ Configurações do site</h3>
+      <form id="formConfig">
+        <label>Chave Pix (a que o jogador vai pagar)
+          <input id="cfgPix" type="text" maxlength="140" placeholder="Sem chave = recarga em breve">
+        </label>
+        <label>Link de baixar o APK (https://…)
+          <input id="cfgApk" type="url" maxlength="300" placeholder="Vazio = botão em breve">
+        </label>
+        <label>Instagram (https://…)
+          <input id="cfgInstagram" type="url" maxlength="300" placeholder="Vazio = escondido">
+        </label>
+        <label>Discord (https://discord.gg/…)
+          <input id="cfgDiscord" type="url" maxlength="300" placeholder="Vazio = escondido">
+        </label>
+
+        <h4>🧩 Addons (3 espaços)</h4>
+        <div id="cfgAddons"></div>
+
+        <h4>📣 Novidades</h4>
+        <div id="cfgNovidades"></div>
+        <button class="btn btn-claro" id="btnNovaNovidade" type="button">+ Adicionar novidade</button>
+
+        <button class="btn btn-verde btn-salvar" type="submit">Salvar tudo</button>
+        <p class="resultado escondido" id="resultadoConfig" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <p>© BRASILCRAFT · feito pelo IIBERTOX 🇧🇷</p>
+  <p class="marca-versao">brasilcraft-site-v2-visual · 15/12</p>
+</footer>
+
+<nav class="barra-inferior">
+  <a href="#inicio">🏠<span>Início</span></a>
+  <a href="#recarga">🪙<span>Recarga</span></a>
+  <a href="#addons">🧩<span>Addons</span></a>
+  <a href="#novidades">📣<span>Novidades</span></a>
+  <a href="#dono">👑<span>Dono</span></a>
+</nav>
+
+<div class="modal escondido" id="modalPedido" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+  <div class="modal-caixa">
+    <button class="modal-fechar" id="modalFechar" type="button" aria-label="Fechar">✕</button>
+    <h3 id="modalTitulo">Confirmar pedido</h3>
+    <div id="modalConteudo"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "links": {
+    "apk": "",
+    "instagram": "",
+    "discord": ""
+  },
+  "pixKey": "",
+  "addons": [
+    {
+      "nome": "Sobrevivência no Oceano",
+      "descricao": "Sobreviva no oceano: sistema de pescaria, sistema de sede, sistema de purificar água e muito mais!",
+      "centavos": 200,
+      "ativo": true
+    },
+    {
+      "nome": "",
+      "descricao": "",
+      "centavos": 0,
+      "ativo": false
+    },
+    {
+      "nome": "",
+      "descricao": "",
+      "centavos": 0,
+      "ativo": false
+    }
+  ],
+  "novidades": [],
+  "pedidos": []
+}
