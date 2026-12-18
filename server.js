@@ -14,11 +14,11 @@
 // Pix e links salvos pelo painel podem sumir num deploy novo/reinício.
 // O código do pedido guardado pelo jogador é a prova dele.
 //
-// APK sem link (marca brasilcraft-site-apk-upload · 18/12): o dono envia o
-// arquivo .apk direto no painel (Mobile e PC) e o site serve o download.
-// Com GITHUB_TOKEN no Render, o arquivo enviado é guardado no repositório
-// (pasta apk/) e sobrevive a reinício/deploy; sem token, fica só no disco
-// temporário e o painel avisa que precisa enviar de novo após reiniciar.
+// Baixar sem link (marca brasilcraft-site-exe · 18/12): o dono envia direto
+// no painel o APK do celular e o .EXE do PC (APK pra PC saiu, a pedido dele)
+// e o site serve o download. Com GITHUB_TOKEN no Render, o arquivo enviado é
+// guardado no repositório e sobrevive a reinício/deploy; sem token, fica só
+// no disco temporário e o painel avisa que precisa enviar de novo.
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -137,20 +137,24 @@ function salvarDados(dados) {
   fs.renameSync(tmp, DADOS_FILE);
 }
 
-// ---- APK enviado pelo dono (sem link externo) ----
-// Dois arquivos fixos, um por variante. Nome de armazenamento é sempre
-// nosso (nada do nome que veio do navegador vira caminho no disco).
+// ---- Jogo enviado pelo dono (sem link externo) ----
+// Dois arquivos fixos: APK do celular e EXE do PC. Nome de armazenamento é
+// sempre nosso (nada do nome que veio do navegador vira caminho no disco).
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
 const GITHUB_REPO = process.env.GITHUB_REPO || 'ilhazerobattle-cmd/BRASILCRAFT--SITE';
 const GITHUB_BRANCH = process.env.GITHUB_BRANCH || 'main';
 const APK_VARIANTES = {
-  mobile: { arquivo: 'BrasilCraft-Mobile.apk', rotulo: 'Celular (Mobile)' },
-  pc: { arquivo: 'BrasilCraft-PC.apk', rotulo: 'PC (MSI App Player)' }
+  mobile: { arquivo: 'BrasilCraft-Mobile.apk', rotulo: 'Celular (Mobile)',
+    curto: 'APK', extensao: '.apk', pastaRepo: 'apk',
+    tipoDownload: 'application/vnd.android.package-archive' },
+  exe: { arquivo: 'BrasilCraft-PC.exe', rotulo: 'PC (Windows .exe)',
+    curto: 'EXE', extensao: '.exe', pastaRepo: 'downloads',
+    tipoDownload: 'application/octet-stream' }
 };
 const APK_DIR = path.join(DATA_DIR, 'apk');            // enviado pelo painel (disco temporário)
-const APK_REPO_DIR = path.join(__dirname, 'apk');      // guardado no repositório (sobrevive)
+const APK_REPO_DIR = __dirname;                        // pastaRepo de cada variante (sobrevive)
 const APK_META_FILE = path.join(APK_DIR, 'meta.json');
 const APK_MAX_BYTES = 150 * 1024 * 1024;              // teto do envio
 const APK_GITHUB_MAX_BYTES = 90 * 1024 * 1024;        // teto prático da API do GitHub
@@ -180,7 +184,7 @@ function apkAtual(variante) {
   const enviado = path.join(APK_DIR, def.arquivo);
   const statEnviado = statSeguro(enviado);
   if (statEnviado) return { def, meta, caminho: enviado, stat: statEnviado, origem: 'painel' };
-  const guardado = path.join(APK_REPO_DIR, def.arquivo);
+  const guardado = path.join(APK_REPO_DIR, def.pastaRepo, def.arquivo);
   const statGuardado = statSeguro(guardado);
   if (statGuardado) return { def, meta, caminho: guardado, stat: statGuardado, origem: 'repositorio' };
   return { def, meta, caminho: null, stat: null, origem: null };
@@ -200,7 +204,7 @@ function infoApk(variante) {
 function estadoApks() {
   return {
     mobile: infoApk('mobile'),
-    pc: infoApk('pc'),
+    exe: infoApk('exe'),
     githubConfigurado: !!GITHUB_TOKEN
   };
 }
@@ -225,7 +229,8 @@ async function githubApi(metodo, caminhoApi, corpo) {
   return { status: r.status, dados };
 }
 function caminhoGithubApk(variante) {
-  return '/repos/' + GITHUB_REPO + '/contents/apk/' + APK_VARIANTES[variante].arquivo;
+  const def = APK_VARIANTES[variante];
+  return '/repos/' + GITHUB_REPO + '/contents/' + def.pastaRepo + '/' + def.arquivo;
 }
 async function shaGithubApk(variante) {
   const r = await githubApi('GET',
@@ -234,11 +239,59 @@ async function shaGithubApk(variante) {
   if (r.status === 404) return null;
   throw new Error('GitHub respondeu ' + r.status);
 }
+// Arquivo grande (o .exe tem ~73 MB) vai pela Git Data API: blob -> árvore
+// -> commit -> atualizar a branch. A Contents API engasga nesse tamanho.
+async function guardarGrandeNoGithub(variante, caminhoLocal) {
+  const def = APK_VARIANTES[variante];
+  const conteudo = fs.readFileSync(caminhoLocal).toString('base64');
+  const blob = await githubApi('POST', '/repos/' + GITHUB_REPO + '/git/blobs',
+    { content: conteudo, encoding: 'base64' });
+  if (blob.status !== 201 || !blob.dados.sha) {
+    throw new Error('GitHub respondeu ' + blob.status + ' ao guardar o arquivo');
+  }
+  const ref = await githubApi('GET', '/repos/' + GITHUB_REPO + '/git/ref/heads/' +
+    encodeURIComponent(GITHUB_BRANCH));
+  if (ref.status !== 200 || !ref.dados.object) {
+    throw new Error('GitHub respondeu ' + ref.status + ' ao ler a branch');
+  }
+  const commitAtual = ref.dados.object.sha;
+  const commit = await githubApi('GET',
+    '/repos/' + GITHUB_REPO + '/git/commits/' + commitAtual);
+  if (commit.status !== 200 || !commit.dados.tree) {
+    throw new Error('GitHub respondeu ' + commit.status + ' ao ler o commit');
+  }
+  const arvore = await githubApi('POST', '/repos/' + GITHUB_REPO + '/git/trees', {
+    base_tree: commit.dados.tree.sha,
+    tree: [{ path: def.pastaRepo + '/' + def.arquivo, mode: '100644',
+      type: 'blob', sha: blob.dados.sha }]
+  });
+  if (arvore.status !== 201 || !arvore.dados.sha) {
+    throw new Error('GitHub respondeu ' + arvore.status + ' ao montar a árvore');
+  }
+  const novoCommit = await githubApi('POST',
+    '/repos/' + GITHUB_REPO + '/git/commits', {
+      message: def.curto + ' ' + def.arquivo + ' enviado pelo painel do dono',
+      tree: arvore.dados.sha,
+      parents: [commitAtual]
+    });
+  if (novoCommit.status !== 201 || !novoCommit.dados.sha) {
+    throw new Error('GitHub respondeu ' + novoCommit.status + ' ao commitar');
+  }
+  const atualiza = await githubApi('PATCH',
+    '/repos/' + GITHUB_REPO + '/git/refs/heads/' + encodeURIComponent(GITHUB_BRANCH),
+    { sha: novoCommit.dados.sha });
+  if (atualiza.status !== 200) {
+    throw new Error('GitHub respondeu ' + atualiza.status + ' ao atualizar a branch');
+  }
+}
 async function guardarApkNoGithub(variante, caminhoLocal) {
+  if (fs.statSync(caminhoLocal).size > 25 * 1024 * 1024) {
+    return guardarGrandeNoGithub(variante, caminhoLocal);
+  }
   const sha = await shaGithubApk(variante);
   const conteudo = fs.readFileSync(caminhoLocal).toString('base64');
   const r = await githubApi('PUT', caminhoGithubApk(variante), {
-    message: 'APK ' + APK_VARIANTES[variante].arquivo + ' enviado pelo painel do dono',
+    message: APK_VARIANTES[variante].curto + ' ' + APK_VARIANTES[variante].arquivo + ' enviado pelo painel do dono',
     content: conteudo,
     branch: GITHUB_BRANCH,
     ...(sha ? { sha } : {})
@@ -252,24 +305,26 @@ async function apagarApkDoGithub(variante) {
   const sha = await shaGithubApk(variante);
   if (!sha) return; // já não está lá
   const r = await githubApi('DELETE', caminhoGithubApk(variante), {
-    message: 'Remove APK ' + APK_VARIANTES[variante].arquivo + ' pelo painel do dono',
+    message: 'Remove ' + APK_VARIANTES[variante].curto + ' ' + APK_VARIANTES[variante].arquivo + ' pelo painel do dono',
     sha,
     branch: GITHUB_BRANCH
   });
   if (r.status !== 200) throw new Error('GitHub respondeu ' + r.status);
 }
 
-// Recebe o .apk em fluxo direto pro disco (nunca inteiro na memória),
-// confere tamanho, assinatura ZIP e AndroidManifest.xml no fim do arquivo.
+// Recebe o arquivo em fluxo direto pro disco (nunca inteiro na memória) e
+// confere tamanho e assinatura: APK = ZIP + AndroidManifest.xml; EXE = MZ + PE.
 async function receberApk(req, res, variante) {
   const def = APK_VARIANTES[variante];
   let nomeOriginal = '';
   try { nomeOriginal = decodeURIComponent(req.headers['x-nome-arquivo'] || ''); }
   catch { nomeOriginal = ''; }
   nomeOriginal = path.basename(nomeOriginal).slice(0, 120);
-  if (!/\.apk$/i.test(nomeOriginal)) {
+  if (!nomeOriginal.toLowerCase().endsWith(def.extensao)) {
     req.resume();
-    return json(res, 400, { error: 'Escolhe um arquivo .apk de verdade.' });
+    return json(res, 400, {
+      error: 'Escolhe um arquivo ' + def.extensao + ' de verdade (' + def.arquivo + ').'
+    });
   }
   fs.mkdirSync(APK_DIR, { recursive: true });
   const temporario = path.join(APK_DIR,
@@ -282,7 +337,7 @@ async function receberApk(req, res, variante) {
       if (primeiros.length < 4) {
         primeiros = Buffer.concat([primeiros, parte]).subarray(0, 4);
       }
-      if (tamanho > APK_MAX_BYTES) return cb(new Error('apk-grande'));
+      if (tamanho > APK_MAX_BYTES) return cb(new Error('arquivo-grande'));
       cb(null, parte);
     }
   });
@@ -290,30 +345,52 @@ async function receberApk(req, res, variante) {
     await pipeline(req, contador, fs.createWriteStream(temporario));
   } catch (e) {
     try { fs.unlinkSync(temporario); } catch { /* já sumiu */ }
-    if (e && e.message === 'apk-grande') {
-      return json(res, 413, { error: 'APK grande demais (máximo 150 MB).' });
+    if (e && e.message === 'arquivo-grande') {
+      return json(res, 413, { error: def.curto + ' grande demais (máximo 150 MB).' });
     }
-    console.error('Erro no envio do APK:', e && e.message);
+    console.error('Erro no envio do ' + def.curto + ':', e && e.message);
     return json(res, 400, { error: 'O envio falhou no meio. Tenta de novo.' });
   }
-  const ehZip = primeiros.length === 4 &&
-    primeiros[0] === 0x50 && primeiros[1] === 0x4b &&
-    primeiros[2] === 0x03 && primeiros[3] === 0x04;
-  let temManifesto = false;
-  if (ehZip && tamanho > 0) {
-    // O índice do ZIP fica no fim: AndroidManifest.xml aparece ali.
-    const ler = Math.min(tamanho, 4 * 1024 * 1024);
-    const fd = fs.openSync(temporario, 'r');
-    try {
-      const buf = Buffer.alloc(ler);
-      fs.readSync(fd, buf, 0, ler, tamanho - ler);
-      temManifesto = buf.includes('AndroidManifest.xml');
-    } finally { fs.closeSync(fd); }
+  let arquivoValido = false;
+  if (variante === 'exe') {
+    // EXE do Windows: começa com MZ e tem a assinatura PE no deslocamento
+    // guardado em 0x3c (e_lfanew).
+    if (tamanho > 1024 && primeiros[0] === 0x4d && primeiros[1] === 0x5a) {
+      const fd = fs.openSync(temporario, 'r');
+      try {
+        const cab = Buffer.alloc(64);
+        fs.readSync(fd, cab, 0, 64, 0);
+        const deslocamentoPe = cab.readUInt32LE(0x3c);
+        if (deslocamentoPe > 0 && deslocamentoPe + 4 <= tamanho) {
+          const sig = Buffer.alloc(4);
+          fs.readSync(fd, sig, 0, 4, deslocamentoPe);
+          arquivoValido = sig[0] === 0x50 && sig[1] === 0x45 &&
+            sig[2] === 0x00 && sig[3] === 0x00;
+        }
+      } finally { fs.closeSync(fd); }
+    }
+  } else {
+    const ehZip = primeiros.length === 4 &&
+      primeiros[0] === 0x50 && primeiros[1] === 0x4b &&
+      primeiros[2] === 0x03 && primeiros[3] === 0x04;
+    let temManifesto = false;
+    if (ehZip && tamanho > 0) {
+      // O índice do ZIP fica no fim: AndroidManifest.xml aparece ali.
+      const ler = Math.min(tamanho, 4 * 1024 * 1024);
+      const fd = fs.openSync(temporario, 'r');
+      try {
+        const buf = Buffer.alloc(ler);
+        fs.readSync(fd, buf, 0, ler, tamanho - ler);
+        temManifesto = buf.includes('AndroidManifest.xml');
+      } finally { fs.closeSync(fd); }
+    }
+    arquivoValido = ehZip && temManifesto;
   }
-  if (!ehZip || !temManifesto) {
+  if (!arquivoValido) {
     try { fs.unlinkSync(temporario); } catch { /* já sumiu */ }
     return json(res, 400, {
-      error: 'Isso não parece um APK de verdade. Envia o arquivo .apk do jogo.'
+      error: 'Isso não parece um ' + def.curto + ' de verdade. Envia o arquivo ' +
+        def.arquivo + ' do jogo.'
     });
   }
   const destino = path.join(APK_DIR, def.arquivo);
@@ -333,16 +410,16 @@ async function receberApk(req, res, variante) {
       await guardarApkNoGithub(variante, destino);
       meta[variante].guardadoNoGithub = true;
       salvarMetaApk(meta);
-      aviso = '✅ APK enviado e guardado no repositório. Ele não some quando o site reinicia e já dá pra baixar aqui no site.';
+      aviso = '✅ ' + def.curto + ' enviado e guardado no repositório. Ele não some quando o site reinicia e já dá pra baixar aqui no site.';
     } catch (e) {
-      console.error('Erro ao guardar APK no GitHub:', e.message);
-      aviso = '⚠️ APK enviado e já dá pra baixar, mas não consegui guardar no repositório agora (' +
+      console.error('Erro ao guardar ' + def.curto + ' no GitHub:', e.message);
+      aviso = '⚠️ ' + def.curto + ' enviado e já dá pra baixar, mas não consegui guardar no repositório agora (' +
         e.message + '). Se o site reiniciar, pode precisar enviar de novo.';
     }
   } else if (GITHUB_TOKEN) {
-    aviso = '⚠️ APK enviado e já dá pra baixar, mas ele é grande demais pra guardar no repositório. Se o site reiniciar, precisa enviar de novo.';
+    aviso = '⚠️ ' + def.curto + ' enviado e já dá pra baixar, mas ele é grande demais pra guardar no repositório. Se o site reiniciar, precisa enviar de novo.';
   } else {
-    aviso = '⚠️ APK enviado e já dá pra baixar. Sem o GITHUB_TOKEN no Render, ele some se o site reiniciar ou atualizar — aí é só enviar de novo aqui no painel.';
+    aviso = '⚠️ ' + def.curto + ' enviado e já dá pra baixar. Sem o GITHUB_TOKEN no Render, ele some se o site reiniciar ou atualizar — aí é só enviar de novo aqui no painel.';
   }
   return json(res, 200, { ok: true, aviso, apks: estadoApks() });
 }
@@ -353,17 +430,17 @@ async function removerApk(req, res, variante) {
   const antes = apkAtual(variante);
   const tinhaGuardado = !!(antes.meta.guardadoNoGithub || antes.origem === 'repositorio');
   try { fs.unlinkSync(path.join(APK_DIR, def.arquivo)); } catch { /* não tinha */ }
-  let aviso = '🗑️ APK removido. O botão de baixar voltou pra "em breve".';
+  let aviso = '🗑️ ' + def.curto + ' removido. O botão de baixar voltou pra "em breve".';
   if (GITHUB_TOKEN) {
     try {
       await apagarApkDoGithub(variante);
     } catch (e) {
-      console.error('Erro ao apagar APK do GitHub:', e.message);
-      aviso = '⚠️ Tirei o APK do site, mas não consegui apagar do repositório agora (' +
+      console.error('Erro ao apagar ' + def.curto + ' do GitHub:', e.message);
+      aviso = '⚠️ Tirei o ' + def.curto + ' do site, mas não consegui apagar do repositório agora (' +
         e.message + '). Ele pode voltar num próximo deploy — tenta remover de novo depois.';
     }
   } else if (tinhaGuardado) {
-    aviso = '⚠️ Tirei o APK desta versão do site, mas ele continua guardado no repositório e pode voltar num próximo deploy. Pra apagar de vez, cadastra o GITHUB_TOKEN no Render e remove de novo.';
+    aviso = '⚠️ Tirei o ' + def.curto + ' desta versão do site, mas ele continua guardado no repositório e pode voltar num próximo deploy. Pra apagar de vez, cadastra o GITHUB_TOKEN no Render e remove de novo.';
   }
   // Lápide: mesmo se a cópia do repositório ainda estiver neste deploy,
   // o download para de servir o arquivo removido.
@@ -376,15 +453,15 @@ async function removerApk(req, res, variante) {
   return json(res, 200, { ok: true, aviso, apks: estadoApks() });
 }
 
-// Download público direto do site, só pros dois nomes fixos.
+// Download público direto do site, só pros dois nomes fixos (APK e EXE).
 function servirApk(req, res, variante) {
   const atual = apkAtual(variante);
   if (!atual.caminho) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('APK ainda não enviado. Volta daqui a pouco!');
+    return res.end('Arquivo ainda não enviado. Volta daqui a pouco!');
   }
   const etag = '"' + atual.stat.size + '-' + Math.floor(atual.stat.mtimeMs) + '"';
-  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Type', atual.def.tipoDownload);
   res.setHeader('Content-Disposition',
     'attachment; filename="' + atual.def.arquivo + '"');
   res.setHeader('Content-Length', atual.stat.size);
@@ -526,7 +603,7 @@ async function rotaApi(req, res, url) {
       links: d.links,
       apks: {
         mobile: { disponivel: apks.mobile.disponivel, tamanho: apks.mobile.tamanho },
-        pc: { disponivel: apks.pc.disponivel, tamanho: apks.pc.tamanho }
+        exe: { disponivel: apks.exe.disponivel, tamanho: apks.exe.tamanho }
       },
       pixConfigurado: !!d.pixKey,
       pacotes: PACOTES,
@@ -657,7 +734,7 @@ async function rotaApi(req, res, url) {
     if (caminho === '/api/owner/apks' && req.method === 'GET') {
       return json(res, 200, estadoApks());
     }
-    const rotaApk = caminho.match(/^\/api\/owner\/apk\/(mobile|pc)$/);
+    const rotaApk = caminho.match(/^\/api\/owner\/apk\/(mobile|exe)$/);
     if (rotaApk && req.method === 'POST') return receberApk(req, res, rotaApk[1]);
     if (rotaApk && req.method === 'DELETE') return removerApk(req, res, rotaApk[1]);
 
@@ -777,8 +854,8 @@ const servidor = http.createServer(async (req, res) => {
       res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Método não permitido.');
     }
-    const baixar = url.pathname.match(/^\/baixar\/(BrasilCraft-Mobile|BrasilCraft-PC)\.apk$/);
-    if (baixar) return servirApk(req, res, baixar[1] === 'BrasilCraft-Mobile' ? 'mobile' : 'pc');
+    if (url.pathname === '/baixar/BrasilCraft-Mobile.apk') return servirApk(req, res, 'mobile');
+    if (url.pathname === '/baixar/BrasilCraft-PC.exe') return servirApk(req, res, 'exe');
     const alvo = PUBLICOS[url.pathname];
     if (alvo) return servirPublico(req, res, alvo[0], alvo[1]);
     const ultimo = url.pathname.split('/').pop() || '';

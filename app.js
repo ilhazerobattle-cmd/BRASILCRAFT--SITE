@@ -37,7 +37,7 @@ function tamanhoLegivel(bytes) {
 function aplicarApks(apks, links) {
   const botoes = [
     ['btnApkMobile', apks && apks.mobile, 'APK CELULAR', '/baixar/BrasilCraft-Mobile.apk'],
-    ['btnApkPc', apks && apks.pc, 'APK PC', '/baixar/BrasilCraft-PC.apk']
+    ['btnExePc', apks && apks.exe, 'EXE PC', '/baixar/BrasilCraft-PC.exe']
   ];
   for (const [id, info, rotulo, caminho] of botoes) {
     const b = $(id);
@@ -407,25 +407,27 @@ $('formConfig').addEventListener('submit', async e => {
   }
 });
 
-// ---------- APK do jogo (envio direto, sem link) ----------
+// ---------- Baixar o jogo: APK celular + EXE PC (envio direto, sem link) ----------
 const APK_UI = {
   mobile: { info: 'apkMobileInfo', arquivo: 'apkMobileArquivo', barra: 'apkMobileBarra',
-    enviar: 'apkMobileEnviar', remover: 'apkMobileRemover', resultado: 'apkMobileResultado' },
-  pc: { info: 'apkPcInfo', arquivo: 'apkPcArquivo', barra: 'apkPcBarra',
-    enviar: 'apkPcEnviar', remover: 'apkPcRemover', resultado: 'apkPcResultado' }
+    enviar: 'apkMobileEnviar', remover: 'apkMobileRemover', resultado: 'apkMobileResultado',
+    extensao: '.apk', curto: 'APK' },
+  exe: { info: 'exePcInfo', arquivo: 'exePcArquivo', barra: 'exePcBarra',
+    enviar: 'exePcEnviar', remover: 'exePcRemover', resultado: 'exePcResultado',
+    extensao: '.exe', curto: 'EXE' }
 };
 function desenharApks(estado) {
   const aviso = $('apkAvisoPersistencia');
   aviso.classList.remove('escondido');
   aviso.textContent = estado.githubConfigurado
-    ? '✅ Guardado no repositório: o APK enviado não some quando o site reinicia ou atualiza.'
-    : '⚠️ Atenção: sem o GITHUB_TOKEN cadastrado no Render, o APK enviado fica só até o site reiniciar ou atualizar — depois precisa enviar de novo aqui. Com o token, ele fica guardado e não some.';
-  for (const variante of ['mobile', 'pc']) {
+    ? '✅ Guardado no repositório: o arquivo enviado não some quando o site reinicia ou atualiza.'
+    : '⚠️ Atenção: sem o GITHUB_TOKEN cadastrado no Render, o arquivo enviado fica só até o site reiniciar ou atualizar — depois precisa enviar de novo aqui. Com o token, ele fica guardado e não some.';
+  for (const variante of ['mobile', 'exe']) {
     const ui = APK_UI[variante];
     const info = estado[variante];
     $(ui.remover).classList.toggle('escondido', !info.disponivel);
     if (!info.disponivel) {
-      $(ui.info).textContent = 'Nenhum APK enviado ainda — o botão de baixar fica "em breve" pros jogadores.';
+      $(ui.info).textContent = 'Nenhum ' + ui.curto + ' enviado ainda — o botão de baixar fica "em breve" pros jogadores.';
     } else {
       $(ui.info).textContent = '✅ No site: ' + info.arquivo + ' (' + tamanhoLegivel(info.tamanho) + ')' +
         (info.enviadoEm ? ' · enviado em ' + new Date(info.enviadoEm).toLocaleString('pt-BR') : '') +
@@ -446,15 +448,15 @@ function enviarApk(variante) {
   const arquivo = entrada.files && entrada.files[0];
   saida.classList.remove('escondido');
   if (!arquivo) {
-    saida.textContent = 'Escolhe o arquivo .apk primeiro, depois toca em Enviar.';
+    saida.textContent = 'Escolhe o arquivo ' + ui.extensao + ' primeiro, depois toca em Enviar.';
     return;
   }
-  if (!/\.apk$/i.test(arquivo.name)) {
-    saida.textContent = 'Esse arquivo não termina em .apk. Escolhe o APK do jogo.';
+  if (!arquivo.name.toLowerCase().endsWith(ui.extensao)) {
+    saida.textContent = 'Esse arquivo não termina em ' + ui.extensao + '. Escolhe o ' + ui.curto + ' do jogo.';
     return;
   }
   if (arquivo.size > 150 * 1024 * 1024) {
-    saida.textContent = 'APK grande demais (máximo 150 MB).';
+    saida.textContent = ui.curto + ' grande demais (máximo 150 MB).';
     return;
   }
   const botao = $(ui.enviar);
@@ -479,7 +481,7 @@ function enviarApk(variante) {
     let corpo = {};
     try { corpo = JSON.parse(xhr.responseText); } catch { /* sem JSON */ }
     if (xhr.status >= 200 && xhr.status < 300 && corpo.ok) {
-      saida.textContent = corpo.aviso || '✅ APK enviado!';
+      saida.textContent = corpo.aviso || '✅ ' + ui.curto + ' enviado!';
       entrada.value = '';
       if (corpo.apks) desenharApks(corpo.apks);
       await carregarPublico().catch(() => {});
@@ -497,19 +499,19 @@ function enviarApk(variante) {
 async function removerApk(variante) {
   const ui = APK_UI[variante];
   const saida = $(ui.resultado);
-  if (!window.confirm('Remover o APK do site? O botão de baixar volta pra "em breve".')) return;
+  if (!window.confirm('Remover o ' + ui.curto + ' do site? O botão de baixar volta pra "em breve".')) return;
   saida.classList.remove('escondido');
   saida.textContent = 'Removendo…';
   try {
     const r = await api('/api/owner/apk/' + variante, { method: 'DELETE' });
-    saida.textContent = r.aviso || '🗑️ APK removido.';
+    saida.textContent = r.aviso || '🗑️ ' + ui.curto + ' removido.';
     if (r.apks) desenharApks(r.apks);
     await carregarPublico().catch(() => {});
   } catch (err) {
     saida.textContent = err.message;
   }
 }
-for (const variante of ['mobile', 'pc']) {
+for (const variante of ['mobile', 'exe']) {
   $(APK_UI[variante].enviar).addEventListener('click', () => enviarApk(variante));
   $(APK_UI[variante].remover).addEventListener('click', () => removerApk(variante));
 }

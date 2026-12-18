@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BRASILCRAFT — Jogue, recarregue e pegue addons</title>
-<meta name="description" content="Site oficial do Brasilcraft: jogue no navegador, baixe o APK, recarregue moedas de ouro via Pix e compre addons.">
+<meta name="description" content="Site oficial do Brasilcraft: jogue no navegador, baixe o APK do celular ou o .exe do PC, recarregue moedas de ouro via Pix e compre addons.">
 <meta name="theme-color" content="#062b16">
 <meta property="og:title" content="BRASILCRAFT — O Minecraft Brasileiro">
 <meta property="og:description" content="Jogue, recarregue moedas de ouro via Pix e pegue addons oficiais.">
@@ -30,7 +30,7 @@
     <div class="hero-botoes">
       <a class="btn btn-jogar" href="https://brasilcraft-beta.onrender.com/" target="_blank" rel="noopener">▶ JOGAR AGORA</a>
       <a class="btn btn-apk desativado" id="btnApkMobile" aria-disabled="true">⬇ APK CELULAR — EM BREVE</a>
-      <a class="btn btn-apk desativado" id="btnApkPc" aria-disabled="true">⬇ APK PC — EM BREVE</a>
+      <a class="btn btn-apk desativado" id="btnExePc" aria-disabled="true">⬇ EXE PC — EM BREVE</a>
     </div>
     <div class="hero-sociais">
       <a class="social social-youtube" href="https://www.youtube.com/@IIBERTOX" target="_blank" rel="noopener"><span class="yt-play" aria-hidden="true">▶</span> YouTube @IIBERTOX</a>
@@ -83,7 +83,7 @@
   <section class="secao dono" id="dono">
     <h2>👑 Painel do dono</h2>
     <div id="loginDono">
-      <p class="secao-texto">Área restrita do IIBERTOX: pedidos, APK do jogo, chave Pix, addons, links e novidades.</p>
+      <p class="secao-texto">Área restrita do IIBERTOX: pedidos, APK e .exe do jogo, chave Pix, addons, links e novidades.</p>
       <form class="login" id="formLogin">
         <input id="loginUsuario" type="text" placeholder="Usuário" autocomplete="username" required>
         <input id="loginSenha" type="password" placeholder="Senha" autocomplete="current-password" required>
@@ -101,8 +101,8 @@
       <h3>📦 Pedidos</h3>
       <div id="listaPedidos"><p class="secao-texto">Carregando pedidos…</p></div>
 
-      <h3>📱 APK do jogo</h3>
-      <p class="secao-texto">Envia o arquivo .apk direto aqui, sem link. O jogador baixa aqui do site pelo botão da primeira tela. Tem um espaço pro celular e outro pro PC — confere pra não trocar.</p>
+      <h3>📱💻 Baixar o jogo (APK celular + EXE PC)</h3>
+      <p class="secao-texto">Envia os arquivos direto aqui, sem link: o <strong>.apk</strong> pro celular e o <strong>.exe</strong> pro PC. O jogador baixa aqui do site pelos botões da primeira tela. Confere pra não trocar os espaços.</p>
       <p class="aviso escondido" id="apkAvisoPersistencia"></p>
       <div class="cfg-caixa apk-caixa">
         <strong>📱 Celular (Mobile) — pro Moto G9 e outros celulares</strong>
@@ -118,17 +118,17 @@
         <p class="resultado escondido" id="apkMobileResultado" role="status"></p>
       </div>
       <div class="cfg-caixa apk-caixa">
-        <strong>💻 PC (MSI App Player)</strong>
-        <p class="apk-info" id="apkPcInfo">Carregando…</p>
-        <label>Arquivo BrasilCraft-PC.apk
-          <input id="apkPcArquivo" type="file" accept=".apk,application/vnd.android.package-archive">
+        <strong>💻 PC (Windows) — arquivo .exe, clicar e jogar</strong>
+        <p class="apk-info" id="exePcInfo">Carregando…</p>
+        <label>Arquivo BrasilCraft-PC.exe
+          <input id="exePcArquivo" type="file" accept=".exe,application/octet-stream">
         </label>
-        <div class="barra-progresso escondido" id="apkPcBarra"><div></div></div>
+        <div class="barra-progresso escondido" id="exePcBarra"><div></div></div>
         <div class="acoes">
-          <button class="btn btn-verde" id="apkPcEnviar" type="button">⬆ Enviar APK do PC</button>
-          <button class="btn btn-recusar escondido" id="apkPcRemover" type="button">Remover</button>
+          <button class="btn btn-verde" id="exePcEnviar" type="button">⬆ Enviar EXE do PC</button>
+          <button class="btn btn-recusar escondido" id="exePcRemover" type="button">Remover</button>
         </div>
-        <p class="resultado escondido" id="apkPcResultado" role="status"></p>
+        <p class="resultado escondido" id="exePcResultado" role="status"></p>
       </div>
 
       <h3>⚙️ Configurações do site</h3>
@@ -136,7 +136,7 @@
         <label>Chave Pix (a que o jogador vai pagar)
           <input id="cfgPix" type="text" maxlength="140" placeholder="Sem chave = recarga em breve">
         </label>
-        <label>Link reserva de baixar o APK (opcional — o arquivo enviado acima manda)
+        <label>Link reserva de baixar o APK do celular (opcional — o arquivo enviado acima manda)
           <input id="cfgApk" type="url" maxlength="300" placeholder="Vazio = só o arquivo enviado no painel">
         </label>
         <label>Instagram (https://…)
@@ -162,7 +162,7 @@
 
 <footer class="rodape">
   <p>© BRASILCRAFT · feito pelo IIBERTOX 🇧🇷</p>
-  <p class="marca-versao">brasilcraft-site-apk-upload · 18/12</p>
+  <p class="marca-versao">brasilcraft-site-exe · 18/12</p>
 </footer>
 
 <nav class="barra-inferior">
