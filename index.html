@@ -29,7 +29,8 @@
     <div class="placa-madeira"><p class="hero-texto">Explore biomas do Brasil, construa sua casa, jogue <strong>Bed Wars</strong> e <strong>One Block</strong> com amigos — direto no celular ou no navegador!</p></div>
     <div class="hero-botoes">
       <a class="btn btn-jogar" href="https://brasilcraft-beta.onrender.com/" target="_blank" rel="noopener">▶ JOGAR AGORA</a>
-      <a class="btn btn-apk desativado" id="btnApk" aria-disabled="true">⬇ BAIXAR APK — EM BREVE</a>
+      <a class="btn btn-apk desativado" id="btnApkMobile" aria-disabled="true">⬇ APK CELULAR — EM BREVE</a>
+      <a class="btn btn-apk desativado" id="btnApkPc" aria-disabled="true">⬇ APK PC — EM BREVE</a>
     </div>
     <div class="hero-sociais">
       <a class="social social-youtube" href="https://www.youtube.com/@IIBERTOX" target="_blank" rel="noopener"><span class="yt-play" aria-hidden="true">▶</span> YouTube @IIBERTOX</a>
@@ -82,7 +83,7 @@
   <section class="secao dono" id="dono">
     <h2>👑 Painel do dono</h2>
     <div id="loginDono">
-      <p class="secao-texto">Área restrita do IIBERTOX: pedidos, chave Pix, addons, links e novidades.</p>
+      <p class="secao-texto">Área restrita do IIBERTOX: pedidos, APK do jogo, chave Pix, addons, links e novidades.</p>
       <form class="login" id="formLogin">
         <input id="loginUsuario" type="text" placeholder="Usuário" autocomplete="username" required>
         <input id="loginSenha" type="password" placeholder="Senha" autocomplete="current-password" required>
@@ -100,13 +101,43 @@
       <h3>📦 Pedidos</h3>
       <div id="listaPedidos"><p class="secao-texto">Carregando pedidos…</p></div>
 
+      <h3>📱 APK do jogo</h3>
+      <p class="secao-texto">Envia o arquivo .apk direto aqui, sem link. O jogador baixa aqui do site pelo botão da primeira tela. Tem um espaço pro celular e outro pro PC — confere pra não trocar.</p>
+      <p class="aviso escondido" id="apkAvisoPersistencia"></p>
+      <div class="cfg-caixa apk-caixa">
+        <strong>📱 Celular (Mobile) — pro Moto G9 e outros celulares</strong>
+        <p class="apk-info" id="apkMobileInfo">Carregando…</p>
+        <label>Arquivo BrasilCraft-Mobile.apk
+          <input id="apkMobileArquivo" type="file" accept=".apk,application/vnd.android.package-archive">
+        </label>
+        <div class="barra-progresso escondido" id="apkMobileBarra"><div></div></div>
+        <div class="acoes">
+          <button class="btn btn-verde" id="apkMobileEnviar" type="button">⬆ Enviar APK do celular</button>
+          <button class="btn btn-recusar escondido" id="apkMobileRemover" type="button">Remover</button>
+        </div>
+        <p class="resultado escondido" id="apkMobileResultado" role="status"></p>
+      </div>
+      <div class="cfg-caixa apk-caixa">
+        <strong>💻 PC (MSI App Player)</strong>
+        <p class="apk-info" id="apkPcInfo">Carregando…</p>
+        <label>Arquivo BrasilCraft-PC.apk
+          <input id="apkPcArquivo" type="file" accept=".apk,application/vnd.android.package-archive">
+        </label>
+        <div class="barra-progresso escondido" id="apkPcBarra"><div></div></div>
+        <div class="acoes">
+          <button class="btn btn-verde" id="apkPcEnviar" type="button">⬆ Enviar APK do PC</button>
+          <button class="btn btn-recusar escondido" id="apkPcRemover" type="button">Remover</button>
+        </div>
+        <p class="resultado escondido" id="apkPcResultado" role="status"></p>
+      </div>
+
       <h3>⚙️ Configurações do site</h3>
       <form id="formConfig">
         <label>Chave Pix (a que o jogador vai pagar)
           <input id="cfgPix" type="text" maxlength="140" placeholder="Sem chave = recarga em breve">
         </label>
-        <label>Link de baixar o APK (https://…)
-          <input id="cfgApk" type="url" maxlength="300" placeholder="Vazio = botão em breve">
+        <label>Link reserva de baixar o APK (opcional — o arquivo enviado acima manda)
+          <input id="cfgApk" type="url" maxlength="300" placeholder="Vazio = só o arquivo enviado no painel">
         </label>
         <label>Instagram (https://…)
           <input id="cfgInstagram" type="url" maxlength="300" placeholder="Vazio = escondido">
@@ -131,7 +162,7 @@
 
 <footer class="rodape">
   <p>© BRASILCRAFT · feito pelo IIBERTOX 🇧🇷</p>
-  <p class="marca-versao">brasilcraft-site-v2-visual · 15/12</p>
+  <p class="marca-versao">brasilcraft-site-apk-upload · 18/12</p>
 </footer>
 
 <nav class="barra-inferior">

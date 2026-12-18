@@ -1,11 +1,16 @@
 # Site do Brasilcraft
 
 Site oficial do Brasilcraft: divulgação, **recarga Pix** de moedas de ouro,
-**loja de addons**, novidades e painel do dono. Marca: `brasilcraft-site-v2-visual · 15/12`.
+**loja de addons**, novidades e painel do dono. Marca: `brasilcraft-site-apk-upload · 18/12`.
 
 - JOGAR leva pro servidor do jogo (brasilcraft-beta.onrender.com).
-- BAIXAR APK, Instagram e Discord são links que o dono cadastra no painel
-  (sem link, o botão fica "em breve" / escondido).
+- **APK sem link**: no painel do dono, seção **📱 APK do jogo**, o dono envia
+  o arquivo .apk direto (um espaço pro **celular** e outro pro **PC**).
+  O jogador baixa aqui do site pelos botões **APK CELULAR** / **APK PC** da
+  primeira tela, com o tamanho do arquivo. Sem arquivo enviado, o botão
+  fica "em breve". O link antigo virou só reserva opcional.
+- Instagram e Discord são links que o dono cadastra no painel
+  (sem link, o botão fica escondido).
 - Recarga: R$2→50, R$4→110, R$5→190, R$6→300 moedas de ouro. O jogador
   bota o nick, gera um pedido com código, paga na chave Pix do dono e o
   dono confirma no painel e entrega no jogo com `/darouro <nick> <quantidade>`.
@@ -26,10 +31,22 @@ Site oficial do Brasilcraft: divulgação, **recarga Pix** de moedas de ouro,
    O usuário do painel é `IIBERTOX` e o `SESSION_SECRET` o Render gera sozinho.
 5. Espera o deploy terminar (ou aperta **Manual Deploy → Deploy latest commit**).
 6. Abre o site, vai em **Painel do dono**, entra e cadastra:
-   tua **chave Pix**, o link do APK, Instagram/Discord e os addons quando quiser.
+   tua **chave Pix**, Instagram/Discord e os addons quando quiser.
    Sem chave Pix cadastrada, a recarga mostra "em breve" pros jogadores.
-7. Testa no celular: marca `brasilcraft-site-v2-visual · 15/12` no rodapé,
-   botões JOGAR/BAIXAR APK na primeira tela e um pedido de teste.
+7. Pra botar o APK no site: **Painel do dono → 📱 APK do jogo** → escolhe o
+   arquivo `BrasilCraft-Mobile.apk` no espaço do celular (e o
+   `BrasilCraft-PC.apk` no espaço do PC) → **Enviar**. Pronto: o botão de
+   baixar da primeira tela acende com o tamanho do arquivo.
+8. **Pra o APK não sumir quando o site reinicia** (recomendado): cria um
+   token fino no GitHub — Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token; em Repository access
+   escolhe **só o repositório BRASILCRAFT--SITE**; em Permissions →
+   Contents marca **Read and write**. Copia o token e cola no Render:
+   serviço brasilcraft-site → Environment → adiciona `GITHUB_TOKEN` com o
+   token → Save (o site reinicia sozinho). **Nunca manda o token no chat.**
+   Com ele, cada APK enviado fica guardado na pasta `apk/` do repositório.
+9. Testa no celular: marca `brasilcraft-site-apk-upload · 18/12` no rodapé,
+   botões JOGAR/APK CELULAR/APK PC na primeira tela e um pedido de teste.
 
 ## Avisos honestos
 
@@ -37,6 +54,8 @@ Site oficial do Brasilcraft: divulgação, **recarga Pix** de moedas de ouro,
   e novidades salvos pelo painel **podem sumir num deploy novo ou reinício**
   do serviço. O código do pedido guardado pelo jogador é a prova dele —
   se um pedido sumir do painel, confirma pelo código que ele te mostrar.
+  O **APK enviado** só sobrevive a reinício com o `GITHUB_TOKEN` cadastrado
+  (passo 8); sem ele, o painel avisa e é só enviar o arquivo de novo.
 - Pra atualizar o site depois: sobe os arquivos novos no GitHub e faz
   **1 Manual Deploy** no Render. Depois fecha e abre o site no celular.
 - Proteção: só a página, o estilo e o script são públicos (arquivos

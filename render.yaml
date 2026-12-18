@@ -14,3 +14,12 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      # Token do GitHub (só este repositório, Contents: Read and write).
+      # Com ele, o APK enviado no painel fica guardado no repositório
+      # (pasta apk/) e não some quando o site reinicia. Nunca no chat.
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_REPO
+        value: ilhazerobattle-cmd/BRASILCRAFT--SITE
+      - key: GITHUB_BRANCH
+        value: main

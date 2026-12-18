@@ -525,3 +525,22 @@ input:focus, textarea:focus { outline: 3px solid rgba(255,217,31,.85); border-co
 }
 .btn-apk { font-size: clamp(16px, 4.9vw, 25px); white-space: nowrap; }
 .cartao .preco { color: #ffcf00; }
+
+/* ---------- APK do jogo: envio no painel + dois botões de baixar ---------- */
+.hero-botoes { flex-wrap: wrap; }
+.apk-caixa { margin-top: 11px; }
+.apk-caixa strong { color: #ffe873; }
+.apk-caixa label { display: block; font-weight: 850; margin: 10px 0; color: #eaffea; }
+.apk-caixa label input { margin-top: 5px; font-weight: 400; }
+.apk-caixa .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.apk-caixa .acoes .btn { padding: 11px 16px; font-size: 15px; }
+.apk-info { margin-top: 7px; line-height: 1.55; color: #d7ecd2; word-break: break-word; }
+.barra-progresso {
+  height: 16px; border-radius: 999px; overflow: hidden; margin-top: 10px;
+  background: rgba(255,255,255,.14); border: 1.5px solid rgba(140,255,176,.45);
+}
+.barra-progresso > div {
+  height: 100%; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, #1d9e4b, #69db7c);
+  transition: width .2s ease;
+}

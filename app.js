@@ -28,16 +28,42 @@ async function api(caminho, opcoes) {
 }
 
 // ---------- parte pública ----------
-function aplicarLinks(links) {
-  const apk = $('btnApk');
-  if (links.apk) {
-    apk.href = links.apk;
-    apk.target = '_blank';
-    apk.rel = 'noopener';
-    apk.textContent = '⬇ BAIXAR APK';
-    apk.classList.remove('desativado');
-    apk.removeAttribute('aria-disabled');
+function tamanhoLegivel(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+}
+// Arquivo enviado pelo dono manda; link cadastrado é só reserva do celular.
+function aplicarApks(apks, links) {
+  const botoes = [
+    ['btnApkMobile', apks && apks.mobile, 'APK CELULAR', '/baixar/BrasilCraft-Mobile.apk'],
+    ['btnApkPc', apks && apks.pc, 'APK PC', '/baixar/BrasilCraft-PC.apk']
+  ];
+  for (const [id, info, rotulo, caminho] of botoes) {
+    const b = $(id);
+    if (info && info.disponivel) {
+      b.href = caminho;
+      b.removeAttribute('target');
+      b.removeAttribute('rel');
+      b.textContent = '⬇ ' + rotulo + ' (' + tamanhoLegivel(info.tamanho) + ')';
+      b.classList.remove('desativado');
+      b.removeAttribute('aria-disabled');
+    } else if (id === 'btnApkMobile' && links && links.apk) {
+      b.href = links.apk;
+      b.target = '_blank';
+      b.rel = 'noopener';
+      b.textContent = '⬇ BAIXAR APK';
+      b.classList.remove('desativado');
+      b.removeAttribute('aria-disabled');
+    } else {
+      b.removeAttribute('href');
+      b.textContent = '⬇ ' + rotulo + ' — EM BREVE';
+      b.classList.add('desativado');
+      b.setAttribute('aria-disabled', 'true');
+    }
   }
+}
+function aplicarLinks(links) {
   for (const [id, url] of [['linkInstagram', links.instagram], ['linkDiscord', links.discord]]) {
     const a = $(id);
     if (url) { a.href = url; a.classList.remove('escondido'); }
@@ -67,6 +93,7 @@ function cartao(icone, nome, desc, preco, rotuloBotao, aoClicar, emBreve, imagem
 
 function desenharPublico() {
   aplicarLinks(publico.links);
+  aplicarApks(publico.apks, publico.links);
   const semPix = !publico.pixConfigurado;
   $('recargaEmBreve').classList.toggle('escondido', !semPix);
 
@@ -226,6 +253,7 @@ async function abrirPainel() {
   $('painelDono').classList.remove('escondido');
   desenharPedidos();
   preencherConfig();
+  carregarApks().catch(() => {});
 }
 
 function desenharPedidos() {
@@ -378,6 +406,113 @@ $('formConfig').addEventListener('submit', async e => {
     saida.textContent = err.message;
   }
 });
+
+// ---------- APK do jogo (envio direto, sem link) ----------
+const APK_UI = {
+  mobile: { info: 'apkMobileInfo', arquivo: 'apkMobileArquivo', barra: 'apkMobileBarra',
+    enviar: 'apkMobileEnviar', remover: 'apkMobileRemover', resultado: 'apkMobileResultado' },
+  pc: { info: 'apkPcInfo', arquivo: 'apkPcArquivo', barra: 'apkPcBarra',
+    enviar: 'apkPcEnviar', remover: 'apkPcRemover', resultado: 'apkPcResultado' }
+};
+function desenharApks(estado) {
+  const aviso = $('apkAvisoPersistencia');
+  aviso.classList.remove('escondido');
+  aviso.textContent = estado.githubConfigurado
+    ? '✅ Guardado no repositório: o APK enviado não some quando o site reinicia ou atualiza.'
+    : '⚠️ Atenção: sem o GITHUB_TOKEN cadastrado no Render, o APK enviado fica só até o site reiniciar ou atualizar — depois precisa enviar de novo aqui. Com o token, ele fica guardado e não some.';
+  for (const variante of ['mobile', 'pc']) {
+    const ui = APK_UI[variante];
+    const info = estado[variante];
+    $(ui.remover).classList.toggle('escondido', !info.disponivel);
+    if (!info.disponivel) {
+      $(ui.info).textContent = 'Nenhum APK enviado ainda — o botão de baixar fica "em breve" pros jogadores.';
+    } else {
+      $(ui.info).textContent = '✅ No site: ' + info.arquivo + ' (' + tamanhoLegivel(info.tamanho) + ')' +
+        (info.enviadoEm ? ' · enviado em ' + new Date(info.enviadoEm).toLocaleString('pt-BR') : '') +
+        (info.guardadoNoGithub ? ' · guardado no repositório ✅' : ' · só neste servidor por enquanto ⚠️') +
+        '. Enviar outro arquivo troca o atual.';
+    }
+  }
+}
+async function carregarApks() {
+  desenharApks(await api('/api/owner/apks'));
+}
+function enviarApk(variante) {
+  const ui = APK_UI[variante];
+  const entrada = $(ui.arquivo);
+  const saida = $(ui.resultado);
+  const barra = $(ui.barra);
+  const preenchimento = barra.querySelector('div');
+  const arquivo = entrada.files && entrada.files[0];
+  saida.classList.remove('escondido');
+  if (!arquivo) {
+    saida.textContent = 'Escolhe o arquivo .apk primeiro, depois toca em Enviar.';
+    return;
+  }
+  if (!/\.apk$/i.test(arquivo.name)) {
+    saida.textContent = 'Esse arquivo não termina em .apk. Escolhe o APK do jogo.';
+    return;
+  }
+  if (arquivo.size > 150 * 1024 * 1024) {
+    saida.textContent = 'APK grande demais (máximo 150 MB).';
+    return;
+  }
+  const botao = $(ui.enviar);
+  botao.disabled = true;
+  barra.classList.remove('escondido');
+  preenchimento.style.width = '0%';
+  saida.textContent = 'Enviando ' + arquivo.name + ' (' + tamanhoLegivel(arquivo.size) + ')… não fecha a página.';
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/owner/apk/' + variante);
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.setRequestHeader('X-Nome-Arquivo', encodeURIComponent(arquivo.name));
+  xhr.upload.addEventListener('progress', e => {
+    if (e.lengthComputable) {
+      const pct = Math.round((e.loaded / e.total) * 100);
+      preenchimento.style.width = pct + '%';
+      saida.textContent = 'Enviando… ' + pct + '%';
+    }
+  });
+  xhr.addEventListener('load', async () => {
+    botao.disabled = false;
+    barra.classList.add('escondido');
+    let corpo = {};
+    try { corpo = JSON.parse(xhr.responseText); } catch { /* sem JSON */ }
+    if (xhr.status >= 200 && xhr.status < 300 && corpo.ok) {
+      saida.textContent = corpo.aviso || '✅ APK enviado!';
+      entrada.value = '';
+      if (corpo.apks) desenharApks(corpo.apks);
+      await carregarPublico().catch(() => {});
+    } else {
+      saida.textContent = corpo.error || 'Não consegui enviar. Tenta de novo.';
+    }
+  });
+  xhr.addEventListener('error', () => {
+    botao.disabled = false;
+    barra.classList.add('escondido');
+    saida.textContent = 'A conexão caiu no envio. Confere a internet e tenta de novo.';
+  });
+  xhr.send(arquivo);
+}
+async function removerApk(variante) {
+  const ui = APK_UI[variante];
+  const saida = $(ui.resultado);
+  if (!window.confirm('Remover o APK do site? O botão de baixar volta pra "em breve".')) return;
+  saida.classList.remove('escondido');
+  saida.textContent = 'Removendo…';
+  try {
+    const r = await api('/api/owner/apk/' + variante, { method: 'DELETE' });
+    saida.textContent = r.aviso || '🗑️ APK removido.';
+    if (r.apks) desenharApks(r.apks);
+    await carregarPublico().catch(() => {});
+  } catch (err) {
+    saida.textContent = err.message;
+  }
+}
+for (const variante of ['mobile', 'pc']) {
+  $(APK_UI[variante].enviar).addEventListener('click', () => enviarApk(variante));
+  $(APK_UI[variante].remover).addEventListener('click', () => removerApk(variante));
+}
 
 // ---------- início ----------
 (async () => {
