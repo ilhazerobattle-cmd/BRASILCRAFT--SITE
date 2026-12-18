@@ -1,14 +1,17 @@
 # Site do Brasilcraft
 
 Site oficial do Brasilcraft: divulgação, **recarga Pix** de moedas de ouro,
-**loja de addons**, novidades e painel do dono. Marca: `brasilcraft-site-exe · 18/12`.
+**loja de addons**, novidades e painel do dono. Marca: `brasilcraft-site-exe-envio · 18/12`.
 
 - JOGAR leva pro servidor do jogo (brasilcraft-beta.onrender.com).
 - **Baixar sem link**: no painel do dono, seção **📱💻 Baixar o jogo**, o dono
   envia direto o **.apk do celular** e o **.exe do PC** (APK pra PC saiu).
   O jogador baixa aqui do site pelos botões **APK CELULAR** / **EXE PC** da
   primeira tela, com o tamanho do arquivo. Sem arquivo enviado, o botão
-  fica "em breve". O link antigo virou só reserva opcional.
+  fica "em breve". O link antigo virou só reserva opcional. O envio vai
+  **em pedaços de 4 MB com retomada** (se a rede cair, continua de onde
+  parou) e guardar no repositório roda em segundo plano, sem derrubar o
+  envio nem o servidor — o painel mostra guardando/guardado/não guardado.
 - Instagram e Discord são links que o dono cadastra no painel
   (sem link, o botão fica escondido).
 - Recarga: R$2→50, R$4→110, R$5→190, R$6→300 moedas de ouro. O jogador
@@ -45,7 +48,7 @@ Site oficial do Brasilcraft: divulgação, **recarga Pix** de moedas de ouro,
    serviço brasilcraft-site → Environment → adiciona `GITHUB_TOKEN` com o
    token → Save (o site reinicia sozinho). **Nunca manda o token no chat.**
    Com ele, cada arquivo enviado fica guardado no repositório (`apk/` e `downloads/`).
-9. Testa no celular: marca `brasilcraft-site-exe · 18/12` no rodapé,
+9. Testa no celular: marca `brasilcraft-site-exe-envio · 18/12` no rodapé,
    botões JOGAR/APK CELULAR/EXE PC na primeira tela e um pedido de teste.
 
 ## Avisos honestos

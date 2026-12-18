@@ -431,7 +431,10 @@ function desenharApks(estado) {
     } else {
       $(ui.info).textContent = '✅ No site: ' + info.arquivo + ' (' + tamanhoLegivel(info.tamanho) + ')' +
         (info.enviadoEm ? ' · enviado em ' + new Date(info.enviadoEm).toLocaleString('pt-BR') : '') +
-        (info.guardadoNoGithub ? ' · guardado no repositório ✅' : ' · só neste servidor por enquanto ⚠️') +
+        (info.guardadoNoGithub ? ' · guardado no repositório ✅'
+          : info.guardando ? ' · guardando no repositório… ⏳'
+          : ' · só neste servidor por enquanto ⚠️') +
+        (info.erroGuardar && !info.guardando ? ' ' + info.erroGuardar : '') +
         '. Enviar outro arquivo troca o atual.';
     }
   }
@@ -439,7 +442,7 @@ function desenharApks(estado) {
 async function carregarApks() {
   desenharApks(await api('/api/owner/apks'));
 }
-function enviarApk(variante) {
+async function enviarApk(variante) {
   const ui = APK_UI[variante];
   const entrada = $(ui.arquivo);
   const saida = $(ui.resultado);
@@ -463,38 +466,137 @@ function enviarApk(variante) {
   botao.disabled = true;
   barra.classList.remove('escondido');
   preenchimento.style.width = '0%';
-  saida.textContent = 'Enviando ' + arquivo.name + ' (' + tamanhoLegivel(arquivo.size) + ')… não fecha a página.';
-  const xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/owner/apk/' + variante);
-  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-  xhr.setRequestHeader('X-Nome-Arquivo', encodeURIComponent(arquivo.name));
-  xhr.upload.addEventListener('progress', e => {
-    if (e.lengthComputable) {
-      const pct = Math.round((e.loaded / e.total) * 100);
-      preenchimento.style.width = pct + '%';
-      saida.textContent = 'Enviando… ' + pct + '%';
+  const mostrarProgresso = (feitos, total) => {
+    const pct = total ? Math.round((feitos / total) * 100) : 0;
+    preenchimento.style.width = pct + '%';
+    saida.textContent = 'Enviando ' + arquivo.name + ' (' + tamanhoLegivel(arquivo.size) +
+      ') em pedaços… ' + pct + '% — não fecha a página.';
+  };
+  try {
+    // 1) Abre (ou retoma) a sessão de envio no servidor.
+    const sessao = await api('/api/owner/apk/' + variante + '/iniciar', {
+      method: 'POST',
+      body: JSON.stringify({
+        nome: arquivo.name, tamanho: arquivo.size, modificado: arquivo.lastModified || 0
+      })
+    });
+    const jaTem = new Set(sessao.recebidos || []);
+    let feitos = 0;
+    for (const i of jaTem) {
+      feitos += Math.min(sessao.tamanhoPedaco, arquivo.size - i * sessao.tamanhoPedaco);
     }
-  });
-  xhr.addEventListener('load', async () => {
+    if (jaTem.size) {
+      saida.textContent = 'Continuando o envio de onde parou (' + jaTem.size +
+        ' de ' + sessao.pedacos + ' pedaços já estavam no site)…';
+    }
+    mostrarProgresso(feitos, arquivo.size);
+    // 2) Pedaço por pedaço, com nova tentativa em cada um.
+    for (let i = 0; i < sessao.pedacos; i++) {
+      if (jaTem.has(i)) continue;
+      const inicio = i * sessao.tamanhoPedaco;
+      const pedaco = arquivo.slice(inicio, Math.min(arquivo.size, inicio + sessao.tamanhoPedaco));
+      let ultimoErro = null;
+      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+        try {
+          const controle = new AbortController();
+          const relogio = setTimeout(() => controle.abort(), 120000);
+          let r;
+          try {
+            r = await fetch('/api/owner/apk/' + variante + '/pedaco?id=' +
+              encodeURIComponent(sessao.id) + '&indice=' + i, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/octet-stream' },
+              body: pedaco,
+              signal: controle.signal
+            });
+          } finally { clearTimeout(relogio); }
+          let corpo = {};
+          try { corpo = await r.json(); } catch { /* sem JSON */ }
+          if (r.status === 401) {
+            throw Object.assign(new Error(
+              'A sessão do dono expirou. Sai e entra de novo no painel, ' +
+              'depois toca em Enviar que continua de onde parou.'), { fatal: true });
+          }
+          if (!r.ok) {
+            throw Object.assign(new Error(corpo.error ||
+              'O servidor respondeu ' + r.status + ' no pedaço ' + (i + 1) + '.'),
+              { fatal: r.status === 400 || r.status === 404 || r.status === 413 });
+          }
+          ultimoErro = null;
+          break;
+        } catch (e) {
+          ultimoErro = e;
+          if (e.fatal) throw e;
+          if (tentativa < 3) {
+            saida.textContent = 'A rede falhou no pedaço ' + (i + 1) + ' de ' +
+              sessao.pedacos + ' — tentando de novo (' + (tentativa + 1) + 'ª vez)…';
+            await new Promise(ok => setTimeout(ok, 1500 * tentativa));
+          }
+        }
+      }
+      if (ultimoErro) {
+        throw new Error('A rede caiu no pedaço ' + (i + 1) + ' de ' + sessao.pedacos +
+          ' e não voltou. Confere a internet e toca em Enviar de novo — ' +
+          'continua de onde parou, não recomeça do zero.');
+      }
+      feitos += pedaco.size;
+      mostrarProgresso(feitos, arquivo.size);
+    }
+    // 3) Finalizar (repetir é seguro: se já finalizou, o servidor confirma).
+    saida.textContent = 'Todos os pedaços chegaram! Juntando o arquivo no site…';
+    let resultado = null;
+    let erroFinal = null;
+    for (let tentativa = 1; tentativa <= 3 && !resultado; tentativa++) {
+      try {
+        resultado = await api('/api/owner/apk/' + variante + '/finalizar', {
+          method: 'POST', body: JSON.stringify({ id: sessao.id })
+        });
+      } catch (e) {
+        erroFinal = e;
+        if (tentativa < 3) await new Promise(ok => setTimeout(ok, 2000 * tentativa));
+      }
+    }
+    if (!resultado) {
+      throw new Error('Os pedaços chegaram, mas não consegui confirmar o fim ' +
+        'do envio (' + (erroFinal ? erroFinal.message : 'sem resposta') +
+        '). Toca em Enviar de novo que ele só confirma, sem reenviar tudo.');
+    }
+    saida.textContent = resultado.aviso || '✅ ' + ui.curto + ' enviado!';
+    entrada.value = '';
+    if (resultado.apks) desenharApks(resultado.apks);
+    await carregarPublico().catch(() => {});
+    acompanharGuardando(variante, saida);
+  } catch (e) {
+    saida.textContent = e.message;
+  } finally {
     botao.disabled = false;
     barra.classList.add('escondido');
-    let corpo = {};
-    try { corpo = JSON.parse(xhr.responseText); } catch { /* sem JSON */ }
-    if (xhr.status >= 200 && xhr.status < 300 && corpo.ok) {
-      saida.textContent = corpo.aviso || '✅ ' + ui.curto + ' enviado!';
-      entrada.value = '';
-      if (corpo.apks) desenharApks(corpo.apks);
-      await carregarPublico().catch(() => {});
-    } else {
-      saida.textContent = corpo.error || 'Não consegui enviar. Tenta de novo.';
-    }
-  });
-  xhr.addEventListener('error', () => {
-    botao.disabled = false;
-    barra.classList.add('escondido');
-    saida.textContent = 'A conexão caiu no envio. Confere a internet e tenta de novo.';
-  });
-  xhr.send(arquivo);
+  }
+}
+// Enquanto o servidor guarda no repositório, atualiza o painel sozinho.
+let relogioGuardando = null;
+function acompanharGuardando(variante, saida) {
+  if (relogioGuardando) clearInterval(relogioGuardando);
+  let voltas = 0;
+  relogioGuardando = setInterval(async () => {
+    voltas++;
+    try {
+      const estado = await api('/api/owner/apks');
+      desenharApks(estado);
+      const info = estado[variante];
+      if (!info.guardando || voltas > 120) {
+        clearInterval(relogioGuardando);
+        relogioGuardando = null;
+        if (info.guardadoNoGithub) {
+          saida.textContent = '✅ Guardado no repositório! O arquivo não some ' +
+            'quando o site reinicia e já dá pra baixar na primeira tela.';
+        } else if (info.erroGuardar) {
+          saida.textContent = '⚠️ ' + info.erroGuardar;
+        }
+        await carregarPublico().catch(() => {});
+      }
+    } catch { /* tenta na próxima volta */ }
+  }, 5000);
 }
 async function removerApk(variante) {
   const ui = APK_UI[variante];
